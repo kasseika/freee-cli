@@ -1,0 +1,31 @@
+# Dependabot のパッチ・マイナー更新を、必須チェックが通ったら自動で squash マージする。
+# メジャー更新（0.x 系の 0.y の上昇を含む）は対象外で、人が確認してからマージする。
+# 動かすには、リポジトリ設定の「Allow auto-merge」と、main のブランチ保護で
+# 必須チェックの指定が必要（設定が無いと自動マージは有効にならない）。
+name: Dependabot auto-merge
+
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.base.ref == github.event.repository.default_branch
+    steps:
+      - name: 更新の種類を調べる
+        id: metadata
+        uses: dependabot/fetch-metadata@v2
+        with:
+          github-token: "${{ secrets.GITHUB_TOKEN }}"
+      - name: パッチ・マイナー更新なら自動マージを有効にする
+        if: >-
+          (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+           (steps.metadata.outputs.update-type == 'version-update:semver-minor' &&
+            !startsWith(steps.metadata.outputs.previous-version, '0.')))
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
