@@ -17,7 +17,7 @@ jobs:
     steps:
       - name: 更新の種類を調べる
         id: metadata
-        uses: dependabot/fetch-metadata@v2
+        uses: dependabot/fetch-metadata@v3
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
       - name: パッチ・マイナー更新なら自動マージを有効にする
